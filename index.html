@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>理科の関所</title>
+<meta name="description" content="理科の問題に正解しないとSNSが開けない、ちょっとだけ立ち止まるための関所アプリ（試作）">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f1e7; --card:#fffdf8; --ink:#2b2520; --sub:#7a6f63; --line:#e2d8c7;
+  --gate:#9c3b2e; --gate2:#c9573f; --ok:#2f7d4f; --ng:#b8442f; --accent:#e8b84a;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#1d1a17; --card:#28241f; --ink:#f1ebe2; --sub:#a99d8f; --line:#3d362e;
+    --gate:#d46a52; --gate2:#e58a6f; --ok:#5fbf86; --ng:#f07c64; --accent:#e8b84a; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",system-ui,sans-serif;line-height:1.6}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+header{text-align:center;margin-bottom:14px}
+.gate{font-size:44px;line-height:1}
+h1{margin:4px 0 0;font-weight:900;font-size:1.7rem;letter-spacing:.08em;color:var(--gate)}
+.lead{margin:4px 0 0;color:var(--sub);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px;box-shadow:0 2px 0 var(--line)}
+.label{font-size:.8rem;color:var(--sub);font-weight:700;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--gate);background:var(--gate);color:#fff}
+.row{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px}
+.row > div{flex:1;min-width:140px}
+.progress{display:flex;gap:6px;justify-content:center;margin-bottom:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.dot.on{background:var(--ok)}
+.cat{display:inline-block;font-size:.75rem;font-weight:700;color:#fff;background:var(--gate2);border-radius:6px;padding:1px 8px}
+.q{font-size:1.15rem;font-weight:700;margin:8px 0 14px}
+.choices{display:grid;gap:10px}
+.choice{text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit;font-size:1rem;cursor:pointer}
+.choice:hover{border-color:var(--gate2)}
+.choice.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.choice.wrong{border-color:var(--ng);background:color-mix(in srgb,var(--ng) 15%,transparent)}
+.choice:disabled{cursor:default}
+.msg{margin-top:14px;padding:12px;border-radius:12px;font-size:.95rem}
+.msg.ok{background:color-mix(in srgb,var(--ok) 12%,transparent)}
+.msg.ng{background:color-mix(in srgb,var(--ng) 12%,transparent)}
+.btn{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;text-align:center;text-decoration:none}
+.btn.main{background:var(--gate);color:#fff}
+.btn.sub{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pass{text-align:center}
+.pass .big{font-size:2rem;font-weight:900;color:var(--ok);letter-spacing:.1em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.stats b{display:block;font-size:1.5rem}
+.stats span{font-size:.75rem;color:var(--sub)}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700}
+ol{padding-left:1.3em;margin:8px 0}
+li{margin-bottom:6px;font-size:.92rem}
+small,.note{color:var(--sub);font-size:.8rem}
+select{font:inherit;padding:6px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+footer{margin-top:36px;font-size:.8rem;color:var(--sub);text-align:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="gate">⛩️</div>
+    <h1>理科の関所</h1>
+    <p class="lead">ここを通りたくば、理科の問いに答えよ。</p>
+  </header>
+
+  <!-- 設定 -->
+  <section class="card" id="setup">
+    <div class="label">どこへ行く？</div>
+    <div class="chips" id="snsChips"></div>
+    <div class="row">
+      <div>
+        <div class="label">通るのに必要な正解</div>
+        <select id="need">
+          <option value="1">1問</option>
+          <option value="2">2問</option>
+          <option value="3" selected>3問</option>
+        </select>
+      </div>
+      <div>
+        <div class="label">まちがえたら</div>
+        <select id="wait">
+          <option value="5">5秒 待つ</option>
+          <option value="10" selected>10秒 待つ</option>
+          <option value="30">30秒 待つ</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn main" id="startBtn">関所に挑む</button>
+  </section>
+
+  <!-- 問題 -->
+  <section class="card hidden" id="quiz">
+    <div class="progress" id="progress"></div>
+    <span class="cat" id="cat"></span>
+    <div class="q" id="qText"></div>
+    <div class="choices" id="choices"></div>
+    <div id="feedback"></div>
+  </section>
+
+  <!-- 通過 -->
+  <section class="card pass hidden" id="pass">
+    <div class="big">通ってよし！</div>
+    <p id="passText"></p>
+    <a class="btn main" id="goBtn" href="#" target="_blank" rel="noopener">開く</a>
+    <button class="btn sub" id="stopBtn">やっぱり、今はやめておく</button>
+  </section>
+
+  <!-- やめた -->
+  <section class="card pass hidden" id="stopped">
+    <div class="big" style="color:var(--accent)">えらい！</div>
+    <p>自分で止まれたのは、問題に正解するより すごいこと。<br>その時間、何に使おうか。</p>
+    <button class="btn sub" id="againBtn">はじめにもどる</button>
+  </section>
+
+  <!-- きろく -->
+  <section class="card">
+    <div class="label">今日のきろく</div>
+    <div class="stats">
+      <div><b id="sPass">0</b><span>通った</span></div>
+      <div><b id="sBack">0</b><span>出直し</span></div>
+      <div><b id="sStop">0</b><span>自分で止まった</span></div>
+    </div>
+    <p class="note">きろくはこの端末の中だけに残ります。</p>
+  </section>
+
+  <!-- 使い方 -->
+  <section class="card">
+    <details>
+      <summary>iPhoneで「本当の関所」にするには（試作中）</summary>
+      <p class="note">iPhoneの「ショートカット」アプリの<b>オートメーション</b>（決まったときに自動で動く仕組み）を使うと、SNSを開いた瞬間にこの関所へ飛ばせます。</p>
+      <ol>
+        <li>ショートカットアプリ →「オートメーション」→「＋」</li>
+        <li>「App」→ 関所を置きたいSNS（例：Instagram）→「開いている」を選ぶ →「すぐに実行」</li>
+        <li>アクション「URLを開く」に、このページのアドレスの最後に <code>?go=instagram</code> を付けて入れる</li>
+      </ol>
+      <p class="note">※ このままだと、通ったあとSNSを開くとまた関所が出ます。「通ってから○分は関所なし」にする工夫は、次の版で試します。</p>
+    </details>
+  </section>
+
+  <footer>© 2026 理科室にいるけど</footer>
+</div>
+
+<script>
+// ===== 行き先 =====
+const SNS = [
+  {id:"instagram", name:"Instagram", url:"https://www.instagram.com/"},
+  {id:"x",         name:"X",         url:"https://x.com/"},
+  {id:"youtube",   name:"YouTube",   url:"https://www.youtube.com/"},
+  {id:"tiktok",    name:"TikTok",    url:"https://www.tiktok.com/"},
+  {id:"facebook",  name:"Facebook",  url:"https://www.facebook.com/"},
+  {id:"line",      name:"LINE",      url:"https://line.me/R/"}
+];
+
+// ===== 問題（自作）a=正解の番号 =====
+const QUESTIONS = [
+  {c:"物理", q:"音が伝わらないのはどこ？", ch:["水の中","鉄の中","真空の中","空気の中"], a:2, e:"音は物がふるえて伝わる。何もない真空では伝わらない。"},
+  {c:"物理", q:"光が鏡で反射するとき、入射角と反射角の関係は？", ch:["入射角＞反射角","入射角＝反射角","入射角＜反射角","決まっていない"], a:1, e:"反射の法則。入ってきた角度と同じ角度ではね返る。"},
+  {c:"物理", q:"電流の単位はどれ？", ch:["V（ボルト）","Ω（オーム）","A（アンペア）","W（ワット）"], a:2, e:"電流はA、電圧はV、抵抗はΩ、電力はW。"},
+  {c:"物理", q:"同じ電圧で、抵抗を2倍にすると電流は？", ch:["2倍","変わらない","半分","4倍"], a:2, e:"オームの法則：電流＝電圧÷抵抗。抵抗が2倍なら電流は半分。"},
+  {c:"物理", q:"磁石のN極どうしを近づけると？", ch:["引き合う","しりぞけ合う","何も起きない","くっついて離れない"], a:1, e:"同じ極どうしはしりぞけ合い、ちがう極どうしは引き合う。"},
+  {c:"物理", q:"虫めがね（凸レンズ）で日光を集めた点を何という？", ch:["焦点","支点","重心","頂点"], a:0, e:"光が1点に集まるところが焦点。"},
+  {c:"物理", q:"雷の光が見えてから音が聞こえるまで遅れるのはなぜ？", ch:["光のほうが速いから","音のほうが速いから","光が曲がるから","耳が遅いから"], a:0, e:"光は秒速約30万km、音は秒速約340m。光が先に届く。"},
+  {c:"化学", q:"水が沸とうする温度は（1気圧のとき）？", ch:["0℃","50℃","100℃","200℃"], a:2, e:"1気圧で水は100℃で沸とうする。山の上では気圧が低く、もっと低い温度で沸とうする。"},
+  {c:"化学", q:"石灰水を白くにごらせる気体は？", ch:["酸素","二酸化炭素","水素","ちっ素"], a:1, e:"二酸化炭素を確かめる定番の方法。"},
+  {c:"化学", q:"火を近づけるとポンと音を立てて燃える気体は？", ch:["水素","酸素","二酸化炭素","アンモニア"], a:0, e:"水素は燃えて水になる。"},
+  {c:"化学", q:"空気中にいちばん多くふくまれる気体は？", ch:["酸素","二酸化炭素","ちっ素","アルゴン"], a:2, e:"ちっ素が約78％、酸素が約21％。"},
+  {c:"化学", q:"BTB溶液がアルカリ性で示す色は？", ch:["黄色","緑色","青色","赤色"], a:2, e:"酸性で黄、中性で緑、アルカリ性で青。"},
+  {c:"化学", q:"元素記号「Fe」は何？", ch:["フッ素","鉄","金","銀"], a:1, e:"Feは鉄。金はAu、銀はAg、フッ素はF。"},
+  {c:"化学", q:"元素記号「Na」は何？", ch:["ちっ素","ネオン","ナトリウム","ニッケル"], a:2, e:"Naはナトリウム。ちっ素はN、ネオンはNe、ニッケルはNi。"},
+  {c:"化学", q:"ろうそくが燃えるのに必要な気体は？", ch:["ちっ素","酸素","二酸化炭素","水素"], a:1, e:"ものが燃えるには酸素が必要。"},
+  {c:"化学", q:"氷が水になる変化を何という？", ch:["ぎょう固","ふっとう","ゆう解","しょう華"], a:2, e:"固体→液体はゆう解（とける）。液体→固体はぎょう固。"},
+  {c:"生物", q:"植物が光を使って養分をつくるはたらきは？", ch:["呼吸","光合成","消化","蒸散"], a:1, e:"光合成では二酸化炭素と水から養分（デンプンなど）をつくり、酸素を出す。"},
+  {c:"生物", q:"ヨウ素液で青むらさき色になるのは？", ch:["デンプン","タンパク質","脂肪","水"], a:0, e:"デンプンがあるかを確かめる方法。"},
+  {c:"生物", q:"ヒトの心臓の部屋はいくつ？", ch:["2つ","3つ","4つ","6つ"], a:2, e:"右心房・右心室・左心房・左心室の4つ。"},
+  {c:"生物", q:"こん虫のあしは何本？", ch:["4本","6本","8本","10本"], a:1, e:"こん虫は6本。クモは8本なのでこん虫ではない。"},
+  {c:"生物", q:"だ液がデンプンを分解してできるものは？", ch:["アミノ酸","糖","脂肪酸","二酸化炭素"], a:1, e:"だ液の中のアミラーゼがデンプンを糖（麦芽糖など）に変える。"},
+  {c:"生物", q:"カビやキノコのなかまは？", ch:["植物","動物","菌類","細菌"], a:2, e:"カビやキノコは菌類。落ち葉などを分解する「分解者」。"},
+  {c:"生物", q:"葉から水蒸気が出ていくはたらきは？", ch:["光合成","蒸散","呼吸","発芽"], a:1, e:"主に葉の裏の気孔から水が水蒸気として出ていく。"},
+  {c:"生物", q:"メダカのおすとめすを見分ける手がかりになるひれは？", ch:["せびれとしりびれ","むなびれ","おびれだけ","ひれでは分からない"], a:0, e:"おすはせびれに切れこみがあり、しりびれが平行四辺形に近い。"},
+  {c:"地学", q:"太陽がしずむ方角は？", ch:["東","西","南","北"], a:1, e:"太陽は東からのぼり、南の空を通って西にしずむ。"},
+  {c:"地学", q:"月が光って見えるのはなぜ？", ch:["自分で光っている","太陽の光を反射している","地球の光を出している","星の光を集めている"], a:1, e:"月は自分では光らず、太陽の光を反射している。"},
+  {c:"地学", q:"マグマが地表近くで急に冷えてできた岩石は？", ch:["火山岩","深成岩","たい積岩","化石"], a:0, e:"急に冷えた火山岩（例：安山岩）。地下深くでゆっくり冷えたのが深成岩（例：花こう岩）。"},
+  {c:"地学", q:"地震のゆれの大きさを表すのは？", ch:["マグニチュード","震度","震源","気圧"], a:1, e:"その場所のゆれの大きさは震度。地震そのものの規模はマグニチュード。"},
+  {c:"地学", q:"雲ができるのは、空気が上にあがって何をするから？", ch:["あたたまる","冷える","重くなる","止まる"], a:1, e:"上空は気圧が低く、空気がふくらんで冷え、水蒸気が水てきになる。"},
+  {c:"地学", q:"地球からいちばん近い恒星は？", ch:["月","金星","太陽","北極星"], a:2, e:"恒星は自分で光る星。いちばん近いのは太陽。月は衛星、金星は惑星。"},
+  {c:"地学", q:"化石から、その地層ができた当時のようすが分かる。サンゴの化石が出たら？", ch:["寒い深い海だった","あたたかく浅い海だった","砂ばくだった","湖の底だった"], a:1, e:"サンゴはあたたかく浅い海にすむので、示相化石として使われる。"}
+];
+
+// ===== 状態 =====
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let target = SNS.find(s => s.id === params.get("go")) || SNS[0];
+let need = 3, waitSec = 10, correct = 0, deck = [], current = null;
+
+// 設定の読み書き（使えない環境でも動くように）
+function load(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+
+$("need").value = load("sekisho-need", "3");
+$("wait").value = load("sekisho-wait", "10");
+
+// ===== 今日のきろく =====
+function today(){ const d = new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function getStats(){ const s = load("sekisho-stats", null); return (s && s.day === today()) ? s : {day:today(), pass:0, back:0, stop:0}; }
+function addStat(key){ const s = getStats(); s[key]++; save("sekisho-stats", s); showStats(); }
+function showStats(){ const s = getStats(); $("sPass").textContent = s.pass; $("sBack").textContent = s.back; $("sStop").textContent = s.stop; }
+showStats();
+
+// ===== 行き先のボタン =====
+function drawChips(){
+  $("snsChips").innerHTML = "";
+  SNS.forEach(s => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = s.name;
+    b.setAttribute("aria-pressed", s.id === target.id);
+    b.onclick = () => { target = s; drawChips(); };
+    $("snsChips").appendChild(b);
+  });
+}
+drawChips();
+
+// ===== 画面の切りかえ =====
+function show(id){ ["setup","quiz","pass","stopped"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+$("startBtn").onclick = () => {
+  need = +$("need").value; waitSec = +$("wait").value;
+  save("sekisho-need", $("need").value); save("sekisho-wait", $("wait").value);
+  correct = 0; deck = shuffle(QUESTIONS);
+  show("quiz"); nextQ();
+};
+
+function drawProgress(){
+  $("progress").innerHTML = "";
+  for(let i=0;i<need;i++){ const d=document.createElement("div"); d.className="dot"+(i<correct?" on":""); $("progress").appendChild(d); }
+}
+
+function nextQ(){
+  if(deck.length === 0) deck = shuffle(QUESTIONS);
+  current = deck.pop();
+  drawProgress();
+  $("cat").textContent = current.c;
+  $("qText").textContent = current.q;
+  $("feedback").innerHTML = "";
+  $("choices").innerHTML = "";
+  // 選択肢もならべかえる
+  shuffle(current.ch.map((t,i)=>({t,i}))).forEach(o => {
+    const b = document.createElement("button");
+    b.className = "choice"; b.textContent = o.t;
+    b.onclick = () => answer(o.i, b);
+    $("choices").appendChild(b);
+  });
+}
+
+function answer(i, btn){
+  const all = [...$("choices").children];
+  all.forEach(b => b.disabled = true);
+  if(i === current.a){
+    btn.classList.add("right");
+    correct++; drawProgress();
+    if(correct >= need){
+      $("feedback").innerHTML = `<div class="msg ok">⭕ 正解！ ${current.e}</div>`;
+      setTimeout(passGate, 1200);
+    }else{
+      $("feedback").innerHTML = `<div class="msg ok">⭕ 正解！ ${current.e}</div><button class="btn main" id="nextBtn">次の問題（あと${need-correct}問）</button>`;
+      $("nextBtn").onclick = nextQ;
+    }
+  }else{
+    btn.classList.add("wrong");
+    all.find(b => b.textContent === current.ch[current.a]).classList.add("right");
+    addStat("back");
+    correct = 0; drawProgress();
+    $("feedback").innerHTML = `<div class="msg ng">❌ 出直し！ 正解は「${current.ch[current.a]}」。${current.e}<br><small>正解の数は0にもどります。</small></div><button class="btn sub" id="retryBtn" disabled>${waitSec}秒、ひと息…</button>`;
+    let left = waitSec;
+    const t = setInterval(() => {
+      left--;
+      const r = $("retryBtn"); if(!r){ clearInterval(t); return; }
+      if(left <= 0){ clearInterval(t); r.disabled = false; r.textContent = "もう一度挑む"; r.onclick = nextQ; }
+      else r.textContent = `${left}秒、ひと息…`;
+    }, 1000);
+  }
+}
+
+function passGate(){
+  addStat("pass");
+  $("passText").textContent = `${need}問 正解。${target.name} へどうぞ。`;
+  $("goBtn").textContent = `${target.name} を開く`;
+  $("goBtn").href = target.url;
+  show("pass");
+}
+
+$("goBtn").onclick = () => setTimeout(() => show("setup"), 300);
+$("stopBtn").onclick = () => { addStat("stop"); show("stopped"); };
+$("againBtn").onclick = () => show("setup");
+</script>
+</body>
+</html>
