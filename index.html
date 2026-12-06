@@ -3,24 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>理科の関所</title>
-<meta name="description" content="理科の問題に正解しないとSNSが開けない、ちょっとだけ立ち止まるための関所アプリ（試作）">
+<title>スマホの門番くん</title>
+<meta name="description" content="理科の問題に正解しないとSNSが開けない、小悪魔の門番くんが通せんぼするアプリ（試作）">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f6f1e7; --card:#fffdf8; --ink:#2b2520; --sub:#7a6f63; --line:#e2d8c7;
-  --gate:#9c3b2e; --gate2:#c9573f; --ok:#2f7d4f; --ng:#b8442f; --accent:#e8b84a;
+  --bg:#f5f0fb; --card:#fffdff; --ink:#2b1d3a; --sub:#7a6a8c; --line:#e4daf0;
+  --gate:#7c3aed; --gate2:#e0457b; --ok:#2f7d4f; --ng:#d03a5c; --accent:#e8a33a;
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#1d1a17; --card:#28241f; --ink:#f1ebe2; --sub:#a99d8f; --line:#3d362e;
-    --gate:#d46a52; --gate2:#e58a6f; --ok:#5fbf86; --ng:#f07c64; --accent:#e8b84a; }
+  :root{ --bg:#1a1424; --card:#251d33; --ink:#f1eaf9; --sub:#a898bb; --line:#3a2f4b;
+    --gate:#a78bfa; --gate2:#f472b6; --ok:#5fbf86; --ng:#f27a95; --accent:#f0b85a; }
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Kaku Gothic New",system-ui,sans-serif;line-height:1.6}
 .wrap{max-width:520px;margin:0 auto;padding:20px 16px 40px}
 header{text-align:center;margin-bottom:14px}
-.gate{font-size:44px;line-height:1}
+.monban{width:140px;height:140px;display:block;margin:0 auto;animation:fuwa 3s ease-in-out infinite}
+@keyframes fuwa{50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion: reduce){.monban{animation:none}}
+.face{display:none}
+.monban[data-face="normal"] .f-normal,.monban[data-face="happy"] .f-happy,.monban[data-face="laugh"] .f-laugh{display:inline}
+.bubble{display:inline-block;position:relative;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:6px 14px;margin-top:6px;font-size:.92rem;font-weight:700}
+.bubble::before{content:"";position:absolute;top:-8px;left:50%;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:var(--line)}
 h1{margin:4px 0 0;font-weight:900;font-size:1.7rem;letter-spacing:.08em;color:var(--gate)}
 .lead{margin:4px 0 0;color:var(--sub);font-size:.9rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px;box-shadow:0 2px 0 var(--line)}
@@ -66,9 +72,39 @@ footer{margin-top:36px;font-size:.8rem;color:var(--sub);text-align:center}
 <body>
 <div class="wrap">
   <header>
-    <div class="gate">⛩️</div>
-    <h1>理科の関所</h1>
-    <p class="lead">ここを通りたくば、理科の問いに答えよ。</p>
+    <svg class="monban" id="monban" data-face="normal" viewBox="0 0 160 160" role="img" aria-label="小悪魔の門番くん">
+      <path d="M40 82 L8 60 Q14 78 6 92 Q20 90 22 104 Q30 92 40 100 Z" fill="#4c2a85"/>
+      <path d="M120 82 L152 60 Q146 78 154 92 Q140 90 138 104 Q130 92 120 100 Z" fill="#4c2a85"/>
+      <path d="M48 118 Q24 128 30 146" stroke="#8b5cf6" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M22 144 L34 139 L32 153 Z" fill="#e94b7b"/>
+      <path d="M54 60 Q44 32 60 24 Q56 42 68 52 Z" fill="#e94b7b"/>
+      <path d="M106 60 Q116 32 100 24 Q104 42 92 52 Z" fill="#e94b7b"/>
+      <line x1="142" y1="150" x2="142" y2="70" stroke="#e8b23a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M132 70 Q142 76 152 70 M132 70 L130 56 M142 72 L142 52 M152 70 L154 56" stroke="#e8b23a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <circle cx="80" cy="90" r="44" fill="#8b5cf6"/>
+      <circle cx="136" cy="110" r="8" fill="#8b5cf6"/>
+      <ellipse cx="64" cy="86" rx="10" ry="12" fill="#fff"/>
+      <ellipse cx="96" cy="86" rx="10" ry="12" fill="#fff"/>
+      <circle cx="67" cy="88" r="5.5" fill="#2b1d3a"/><circle cx="99" cy="88" r="5.5" fill="#2b1d3a"/>
+      <circle cx="69" cy="85" r="2" fill="#fff"/><circle cx="101" cy="85" r="2" fill="#fff"/>
+      <path d="M52 70 L72 75 M108 70 L88 75" stroke="#2b1d3a" stroke-width="3.5" stroke-linecap="round"/>
+      <ellipse cx="52" cy="104" rx="7" ry="4" fill="#f9a8d4" opacity=".85"/>
+      <ellipse cx="108" cy="104" rx="7" ry="4" fill="#f9a8d4" opacity=".85"/>
+      <g class="face f-normal">
+        <path d="M68 106 Q80 114 92 104" stroke="#2b1d3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M84 109 L86 116 L89 107 Z" fill="#fff"/>
+      </g>
+      <g class="face f-happy">
+        <path d="M66 103 Q80 122 94 103 Z" fill="#2b1d3a"/>
+        <path d="M74 112 Q80 118 86 112 Q80 109 74 112 Z" fill="#f472b6"/>
+      </g>
+      <g class="face f-laugh">
+        <path d="M64 102 Q80 118 96 102" stroke="#2b1d3a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <path d="M70 106 L72 113 L75 108 Z M85 108 L88 113 L90 106 Z" fill="#fff"/>
+      </g>
+    </svg>
+    <h1>スマホの門番くん</h1>
+    <div class="bubble" id="say">ここを通りたいなら、オレの問題に答えてもらおうか？</div>
   </header>
 
   <!-- 設定 -->
@@ -93,7 +129,7 @@ footer{margin-top:36px;font-size:.8rem;color:var(--sub);text-align:center}
         </select>
       </div>
     </div>
-    <button class="btn main" id="startBtn">関所に挑む</button>
+    <button class="btn main" id="startBtn">門番くんに挑む</button>
   </section>
 
   <!-- 問題 -->
@@ -116,7 +152,7 @@ footer{margin-top:36px;font-size:.8rem;color:var(--sub);text-align:center}
   <!-- やめた -->
   <section class="card pass hidden" id="stopped">
     <div class="big" style="color:var(--accent)">えらい！</div>
-    <p>自分で止まれたのは、問題に正解するより すごいこと。<br>その時間、何に使おうか。</p>
+    <p>くっ…自分で止まれるなんて、問題に正解するより すごいじゃないか。<br>その時間、何に使う？</p>
     <button class="btn sub" id="againBtn">はじめにもどる</button>
   </section>
 
@@ -134,14 +170,14 @@ footer{margin-top:36px;font-size:.8rem;color:var(--sub);text-align:center}
   <!-- 使い方 -->
   <section class="card">
     <details>
-      <summary>iPhoneで「本当の関所」にするには（試作中）</summary>
-      <p class="note">iPhoneの「ショートカット」アプリの<b>オートメーション</b>（決まったときに自動で動く仕組み）を使うと、SNSを開いた瞬間にこの関所へ飛ばせます。</p>
+      <summary>iPhoneで「本当の門番」にするには（試作中）</summary>
+      <p class="note">iPhoneの「ショートカット」アプリの<b>オートメーション</b>（決まったときに自動で動く仕組み）を使うと、SNSを開いた瞬間に門番くんが現れます。</p>
       <ol>
         <li>ショートカットアプリ →「オートメーション」→「＋」</li>
-        <li>「App」→ 関所を置きたいSNS（例：Instagram）→「開いている」を選ぶ →「すぐに実行」</li>
+        <li>「App」→ 門番を置きたいSNS（例：Instagram）→「開いている」を選ぶ →「すぐに実行」</li>
         <li>アクション「URLを開く」に、このページのアドレスの最後に <code>?go=instagram</code> を付けて入れる</li>
       </ol>
-      <p class="note">※ このままだと、通ったあとSNSを開くとまた関所が出ます。「通ってから○分は関所なし」にする工夫は、次の版で試します。</p>
+      <p class="note">※ このままだと、通ったあとSNSを開くとまた門番くんが出ます。「通ってから○分は門番なし」にする工夫は、次の版で試します。</p>
     </details>
   </section>
 
@@ -228,7 +264,18 @@ function drawChips(){
 drawChips();
 
 // ===== 画面の切りかえ =====
-function show(id){ ["setup","quiz","pass","stopped"].forEach(x => $(x).classList.toggle("hidden", x !== id)); }
+const LINES = {
+  setup:"ここを通りたいなら、オレの問題に答えてもらおうか？",
+  quiz:"ふふん、これが解けるかな？",
+  pass:"ちぇっ、やるじゃないか。通ってよし！",
+  stopped:"えっ、行かないの？ …えらいぞ。"
+};
+function face(f){ $("monban").dataset.face = f; }
+function say(t){ $("say").textContent = t; }
+function show(id){
+  ["setup","quiz","pass","stopped"].forEach(x => $(x).classList.toggle("hidden", x !== id));
+  say(LINES[id]); face(id === "pass" || id === "stopped" ? "happy" : "normal");
+}
 
 function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
@@ -248,6 +295,7 @@ function nextQ(){
   if(deck.length === 0) deck = shuffle(QUESTIONS);
   current = deck.pop();
   drawProgress();
+  face("normal"); say(correct > 0 ? "まだまだ、次の問題だ！" : LINES.quiz);
   $("cat").textContent = current.c;
   $("qText").textContent = current.q;
   $("feedback").innerHTML = "";
@@ -267,6 +315,7 @@ function answer(i, btn){
   if(i === current.a){
     btn.classList.add("right");
     correct++; drawProgress();
+    face("normal"); say(correct >= need ? "ぐぬぬ…" : "むむっ、正解だと！？ 次はどうかな？");
     if(correct >= need){
       $("feedback").innerHTML = `<div class="msg ok">⭕ 正解！ ${current.e}</div>`;
       setTimeout(passGate, 1200);
@@ -276,6 +325,7 @@ function answer(i, btn){
     }
   }else{
     btn.classList.add("wrong");
+    face("laugh"); say("けけけ！ 出直してきな！");
     all.find(b => b.textContent === current.ch[current.a]).classList.add("right");
     addStat("back");
     correct = 0; drawProgress();
