@@ -170,14 +170,27 @@ footer{margin-top:36px;font-size:.8rem;color:var(--sub);text-align:center}
   <!-- 使い方 -->
   <section class="card">
     <details>
-      <summary>iPhoneで「本当の門番」にするには（試作中）</summary>
-      <p class="note">iPhoneの「ショートカット」アプリの<b>オートメーション</b>（決まったときに自動で動く仕組み）を使うと、SNSを開いた瞬間に門番くんが現れます。</p>
+      <summary>iPhoneで本当の門番にする（試作）</summary>
+      <p class="note">iPhoneの「ショートカット」アプリで、SNSを開いた瞬間に門番くんが現れるようにします。通過すると<b>通行手形</b>（通った時刻のメモ）が出て、5分間は門番くんが出なくなります。</p>
+
+      <p><b>① ショートカット「通行手形」を作る</b></p>
       <ol>
-        <li>ショートカットアプリ →「オートメーション」→「＋」</li>
-        <li>「App」→ 門番を置きたいSNS（例：Instagram）→「開いている」を選ぶ →「すぐに実行」</li>
-        <li>アクション「URLを開く」に、このページのアドレスの最後に <code>?go=instagram</code> を付けて入れる</li>
+        <li>ショートカットアプリ →「ショートカット」→ 右上の「＋」</li>
+        <li>名前を <code>通行手形</code> にする（この名前ぴったりで）</li>
+        <li>アクション「現在の日付」を追加</li>
+        <li>アクション「ファイルを保存」を追加 → 保存先を「ショートカット」フォルダ、名前を <code>monban.txt</code>、「保存先を尋ねる」はオフ、「上書き」はオン</li>
+        <li>アクション「URLを開く」を追加 → 中身を「ショートカットの入力」にする</li>
       </ol>
-      <p class="note">※ このままだと、通ったあとSNSを開くとまた門番くんが出ます。「通ってから○分は門番なし」にする工夫は、次の版で試します。</p>
+
+      <p><b>② オートメーションを作る（SNSごとに1つ）</b></p>
+      <ol>
+        <li>「オートメーション」→「＋」→「App」→ 門番を置きたいSNS（例：Instagram）→「開いている」→「すぐに実行」</li>
+        <li>アクション「ファイルを取得」→ <code>monban.txt</code>（「見つからない場合はエラー」はオフ）</li>
+        <li>アクション「日付間の時間を取得」→ 「ファイル」から「現在の日付」まで、単位は「分」</li>
+        <li>アクション「if」→「時間の差」が「5」より小さい ときは何もしない。「その他の場合」に「URLを開く」を入れ、下のアドレスを入れる</li>
+      </ol>
+      <p class="note">入れるアドレス（Instagramの例）：<br><code id="myUrl"></code></p>
+      <p class="note">※ 行き先に合わせて最後の <code>instagram</code> を <code>x</code>・<code>youtube</code>・<code>tiktok</code>・<code>facebook</code>・<code>line</code> に変えます。<br>※ これは「立ち止まるきっかけ」です。オートメーションを切れば通れてしまいます。</p>
     </details>
   </section>
 
@@ -234,6 +247,8 @@ const QUESTIONS = [
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 let target = SNS.find(s => s.id === params.get("go")) || SNS[0];
+const TEGATA = params.get("tegata") === "1"; // iPhoneのオートメーションから来たとき
+$("myUrl").textContent = location.origin + location.pathname + "?go=instagram&tegata=1";
 let need = 3, waitSec = 10, correct = 0, deck = [], current = null;
 
 // 設定の読み書き（使えない環境でも動くように）
@@ -344,7 +359,15 @@ function passGate(){
   addStat("pass");
   $("passText").textContent = `${need}問 正解。${target.name} へどうぞ。`;
   $("goBtn").textContent = `${target.name} を開く`;
-  $("goBtn").href = target.url;
+  if(TEGATA){
+    // ショートカット「通行手形」に行き先を渡す（時刻を記録してから開く）
+    $("goBtn").href = "shortcuts://run-shortcut?name=" + encodeURIComponent("通行手形") + "&input=text&text=" + encodeURIComponent(target.url);
+    $("goBtn").target = "_self";
+    $("goBtn").textContent = `通行手形をもらって ${target.name} へ`;
+  }else{
+    $("goBtn").href = target.url;
+    $("goBtn").target = "_blank";
+  }
   show("pass");
 }
 
